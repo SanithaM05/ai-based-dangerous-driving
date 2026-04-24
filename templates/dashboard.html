@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>RoadSafety AI</title>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI';
+    background:#0f172a;
+    color:white;
+}
+
+/* SIDEBAR */
+.sidebar{
+    position:fixed;
+    width:240px;
+    height:100%;
+    background:#020617;
+    padding:20px;
+}
+
+.sidebar h2{
+    color:#22c55e;
+    margin-bottom:30px;
+}
+
+.sidebar a{
+    display:block;
+    padding:12px;
+    margin-bottom:10px;
+    border-radius:8px;
+    color:#cbd5e1;
+    text-decoration:none;
+}
+
+.sidebar a:hover{
+    background:#1e293b;
+    color:white;
+}
+
+/* MAIN */
+.main{
+    margin-left:260px;
+    padding:20px;
+}
+
+/* HEADER */
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+/* CAMERA */
+.camera{
+    margin-top:20px;
+    background:#1e293b;
+    padding:15px;
+    border-radius:15px;
+}
+
+.camera img{
+    width:100%;
+    border-radius:10px;
+}
+
+/* STATUS */
+.status{
+    margin-top:15px;
+    font-size:22px;
+}
+
+.badge{
+    padding:6px 12px;
+    border-radius:8px;
+}
+
+.safe{ background:green; }
+.danger{ background:red; }
+
+/* GRID */
+.grid{
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+    margin-top:20px;
+}
+
+/* CARDS */
+.cards{
+    display:flex;
+    gap:10px;
+    margin-top:15px;
+}
+
+.card{
+    flex:1;
+    background:#1e293b;
+    padding:15px;
+    border-radius:12px;
+    text-align:center;
+}
+
+/* ALERT PANEL */
+.alerts{
+    background:#1e293b;
+    padding:15px;
+    border-radius:12px;
+}
+
+.alert{
+    padding:8px;
+    border-bottom:1px solid #333;
+    color:#f87171;
+}
+
+/* UPLOAD */
+.upload{
+    margin-top:20px;
+    background:#1e293b;
+    padding:15px;
+    border-radius:12px;
+}
+
+/* BUTTONS */
+button{
+    padding:10px 15px;
+    margin:5px;
+    border:none;
+    border-radius:8px;
+    background:#22c55e;
+    color:black;
+    cursor:pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div style="width:200px; float:left; color:white;">
+    <h2 style="color:#00ff88;">🚗 RoadSafety AI</h2>
+
+    <a href="/dashboard" style="display:block; margin:10px;">Dashboard</a>
+    <a href="/analytics" style="display:block; margin:10px;">Analytics</a>
+    <a href="/reports" style="display:block; margin:10px;">Reports</a>
+    <a href="/settings" style="display:block; margin:10px;">Settings</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<div class="header">
+    <h1>Driver Monitoring System</h1>
+</div>
+
+<button onclick="startCamera()">🎥 Live Camera</button>
+
+<div class="grid">
+
+<!-- LEFT -->
+<div>
+
+<div class="camera">
+    <img id="videoFeed" src="/video">
+</div>
+
+<div class="status">
+Status:
+<span id="statusBadge" class="badge safe">SAFE</span>
+</div>
+
+<div class="cards">
+    <div class="card">SAFE<br><b id="safe">0</b></div>
+    <div class="card">TEXTING<br><b id="text">0</b></div>
+    <div class="card">CALLING<br><b id="call">0</b></div>
+    <div class="card">DROWSY<br><b id="drowsy">0</b></div>
+</div>
+
+<div class="upload">
+    <h3>Upload Driving Video</h3>
+    <input type="file" id="videoFile">
+    <button onclick="uploadVideo()">Upload & Detect</button>
+    <h3 id="result"></h3>
+</div>
+
+</div>
+
+<!-- RIGHT -->
+<div class="alerts">
+    <h3>Recent Alerts</h3>
+    <div id="alertsList"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// -------- LIVE STATUS --------
+function updateStatus(){
+    fetch('/status')
+    .then(r=>r.json())
+    .then(d=>{
+        let badge = document.getElementById("statusBadge");
+
+        badge.innerText = d.status;
+
+        if(d.status === "SAFE"){
+            badge.className = "badge safe";
+        } else {
+            badge.className = "badge danger";
+        }
+    });
+}
+
+// -------- STATS --------
+function updateStats(){
+    fetch('/stats')
+    .then(r=>r.json())
+    .then(d=>{
+        safe.innerText = d.SAFE;
+        text.innerText = d.TEXTING;
+        call.innerText = d.CALLING;
+        drowsy.innerText = d.DROWSY;
+
+        let alerts = document.getElementById("alertsList");
+        alerts.innerHTML = "";
+
+        if(d.TEXTING>0) alerts.innerHTML += "<div class='alert'>📱 Texting detected</div>";
+        if(d.CALLING>0) alerts.innerHTML += "<div class='alert'>📞 Calling detected</div>";
+        if(d.DROWSY>0) alerts.innerHTML += "<div class='alert'>😴 Driver drowsy</div>";
+    });
+}
+
+// -------- INTERVAL --------
+setInterval(updateStatus,1000);
+setInterval(updateStats,1000);
+
+// -------- CAMERA --------
+function startCamera(){
+    document.getElementById("videoFeed").src="/video?"+Date.now();
+}
+
+// -------- UPLOAD VIDEO --------
+function uploadVideo(){
+    let fileInput = document.getElementById("videoFile");
+
+    let formData = new FormData();
+    formData.append("video", fileInput.files[0]);
+
+    document.getElementById("result").innerText = "Processing...";
+
+    fetch("/upload_video", {
+        method:"POST",
+        body:formData
+    })
+    .then(res=>res.text())
+    .then(data=>{
+        document.getElementById("result").innerText = data;
+    });
+}
+
+</script>
+
+</body>
+</html>

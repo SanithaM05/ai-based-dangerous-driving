@@ -1,0 +1,46 @@
+<h2>Analytics</h2>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<canvas id="chart"></canvas>
+
+<script>
+let chart;
+
+function loadData() {
+    fetch('/stats')
+    .then(res => res.json())
+    .then(data => {
+
+        const values = [
+            data.SAFE,
+            data.TEXTING,
+            data.CALLING,
+            data.DROWSY,
+            data.LEFT,
+            data.RIGHT
+        ];
+
+        const labels = ["SAFE","TEXTING","CALLING","DROWSY","LEFT","RIGHT"];
+
+        if(chart){
+            chart.data.datasets[0].data = values;
+            chart.update();
+        } else {
+            const ctx = document.getElementById('chart');
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Driver Behaviour',
+                        data: values
+                    }]
+                }
+            });
+        }
+    });
+}
+
+setInterval(loadData, 2000);
+</script>

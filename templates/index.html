@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>RoadSafety AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin:0;
+    font-family: 'Segoe UI';
+    background:#0b1220;
+    color:white;
+    display:flex;
+}
+
+/* SIDEBAR */
+.sidebar {
+    width:240px;
+    background:#111827;
+    padding:20px;
+    height:100vh;
+}
+
+.sidebar h2 {
+    color:#00ff88;
+}
+
+.sidebar a {
+    display:block;
+    margin:15px 0;
+    color:white;
+    opacity:0.7;
+}
+
+.sidebar a:hover {opacity:1;}
+
+/* MAIN */
+.main {
+    flex:1;
+    padding:20px;
+}
+
+/* TOPBAR */
+.topbar {
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:20px;
+}
+
+/* GRID */
+.grid {
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+}
+
+/* VIDEO */
+.video-box {
+    background:#1c2333;
+    padding:10px;
+    border-radius:12px;
+}
+
+.video-box img {
+    width:100%;
+    border-radius:10px;
+}
+
+/* RIGHT PANEL */
+.right-panel {
+    background:#1c2333;
+    padding:15px;
+    border-radius:12px;
+}
+
+/* STATS */
+.stats {
+    display:flex;
+    gap:15px;
+    margin-top:20px;
+}
+
+.card {
+    flex:1;
+    background:#1c2333;
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+}
+
+/* CHART */
+.chart-box {
+    margin-top:20px;
+    background:#1c2333;
+    padding:15px;
+    border-radius:12px;
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <h2>🚗 RoadSafety AI</h2>
+    <a>📊 Dashboard</a>
+    <a>📄 Reports</a>
+    <a>📷 Cameras</a>
+    <a>⚠ Alerts</a>
+    <a>⚙ Settings</a>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<div class="topbar">
+    <h1>Driver Monitoring Dashboard</h1>
+</div>
+
+<div class="grid">
+
+<!-- LEFT -->
+<div>
+
+    <div class="video-box">
+        <h3>Driver Camera</h3>
+        <img src="/video">
+        <h3>Status: <span id="status">SAFE</span></h3>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats">
+        <div class="card">
+            <h3>Safe</h3>
+            <p id="safe">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Texting</h3>
+            <p id="text">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Calling</h3>
+            <p id="call">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Drowsy</h3>
+            <p id="drowsy">0</p>
+        </div>
+    </div>
+
+    <!-- CHART -->
+    <div class="chart-box">
+        <h3>Behavior Analytics</h3>
+        <canvas id="chart"></canvas>
+    </div>
+
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="right-panel">
+    <h3>Recent Alerts</h3>
+    <ul id="alerts">
+        <li>No alerts yet</li>
+    </ul>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+// STATUS
+function updateStatus(){
+    fetch('/status')
+    .then(res=>res.json())
+    .then(data=>{
+        document.getElementById("status").innerText = data.status;
+    });
+}
+
+// STATS + CHART
+let chart = new Chart(document.getElementById("chart"), {
+    type: 'bar',
+    data: {
+        labels: ["Safe","Texting","Calling","Drowsy"],
+        datasets: [{
+            label: "Events",
+            data: [0,0,0,0]
+        }]
+    }
+});
+
+function updateStats(){
+    fetch('/stats')
+    .then(res=>res.json())
+    .then(data=>{
+
+        document.getElementById("safe").innerText = data.SAFE;
+        document.getElementById("text").innerText = data.TEXTING;
+        document.getElementById("call").innerText = data.CALLING;
+        document.getElementById("drowsy").innerText = data.DROWSY;
+
+        chart.data.datasets[0].data = [
+            data.SAFE,
+            data.TEXTING,
+            data.CALLING,
+            data.DROWSY
+        ];
+        chart.update();
+
+        // ALERTS
+        let alertBox = document.getElementById("alerts");
+        alertBox.innerHTML = "";
+
+        let max = Object.entries(data).reduce((a,b)=> a[1]>b[1]?a:b);
+
+        let li = document.createElement("li");
+        li.innerText = "⚠ " + max[0] + " detected frequently";
+        alertBox.appendChild(li);
+    });
+}
+
+setInterval(updateStatus,500);
+setInterval(updateStats,1000);
+
+</script>
+
+</body>
+</html>
